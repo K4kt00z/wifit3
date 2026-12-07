@@ -527,7 +527,8 @@ class FocusViewV2(Screen):
             if running:
                 btn.label, btn.variant, btn.disabled, reason = cls.run_label, cls.run_variant, False, ""
             else:
-                reason = fm.campaign_blocked(cls, ap)
+                iface = self.app.array.select_iface(ap.channel) if self.app.array else None
+                reason = fm.campaign_blocked(cls, ap, iface)
                 btn.label, btn.variant = Content(cls.button_label(ap)), cls.idle_variant
                 btn.disabled = reason is not None
             if probing and not running:

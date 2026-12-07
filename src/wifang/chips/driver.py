@@ -28,6 +28,13 @@ class FakeMacSupport(enum.Enum):
     SPOOFABLE = "spoofable"           # ACKs an arbitrary forged MAC
 
 
+class InjectSupport(enum.Enum):
+    """A radio's ability to transmit (inject) raw 802.11 frames."""
+    UNIMPLEMENTED = "unimplemented"   # TX not ported; the silicon may be capable
+    NONE = "none"                     # firmware/silicon refuses injection (e.g. iwlwifi)
+    SUPPORTED = "supported"           # injects raw frames
+
+
 class Driver(ABC):
     """The contract every ``chips/*/driver.py`` implements."""
 
@@ -46,6 +53,10 @@ class Driver(ABC):
 
     FAKE_MAC: ClassVar[FakeMacSupport] = FakeMacSupport.UNIMPLEMENTED
     """This radio's ability to auto-ACK a programmed MAC."""
+
+    INJECT: ClassVar[InjectSupport] = InjectSupport.SUPPORTED
+    """This radio's ability to inject raw frames. NONE disables every active campaign.
+    A netdev driver overrides this per-instance (one class, mixed silicon)."""
 
     CONFLICTING_LINUX_MODULES: ClassVar[List[str]] = []
     """Leaf kernel module(s) that bind this chipset; Linux setup blacklists them."""

@@ -8,7 +8,7 @@ from typing import List, Optional, Callable, Any
 
 import usb.core
 
-from wifang.chips.driver import Driver, FakeMacSupport
+from wifang.chips.driver import Driver, FakeMacSupport, InjectSupport
 from wifang.errors import (
     BringUpError, BringUpPermissionsError, is_device_gone, is_permission_error,
 )
@@ -209,6 +209,8 @@ class WlanInterface:
 
     async def send_no_wait(self, frame_bytes: bytes) -> bool:
         """Inject a frame fire-and-forget."""
+        if not self.can_inject:
+            return False
         if self.on_tx:
             self.on_tx(frame_bytes)          # array records TX packet-stats
         return await self.driver.inject_frame(frame_bytes)
@@ -217,6 +219,8 @@ class WlanInterface:
         """Inject a frame, then watch the monitor tap for the recipient's link-ACK, resending up
         to ``max_retries`` times on silence; returns whether it landed. Needs ``enable_rx_acks()``
         armed first, else fire-and-forget. Best-effort (see ``Driver.inject_frame_slow_retry``)."""
+        if not self.can_inject:
+            return False
         if self.on_tx:
             self.on_tx(frame_bytes)
         return await self.driver.inject_frame_slow_retry(frame_bytes, max_resends=max_retries)
@@ -238,6 +242,11 @@ class WlanInterface:
     def supported_channels(self) -> List[int]:
         """Channels the active driver can tune to (delegates to the driver)."""
         return self.driver.SUPPORTED_CHANNELS
+
+    @property
+    def can_inject(self) -> bool:
+        """Whether the active radio can transmit raw frames (False for RX-only silicon)."""
+        return getattr(self.driver, "INJECT", InjectSupport.SUPPORTED) is not InjectSupport.NONE
 
     def _deauth_frame(self, dest: bytes, src: bytes, ap_mac: bytes, dest_str: str) -> bytes:
         """One 802.11 deauth MPDU addressed dest←src, reason 7, destination-keyed ACK NAV."""

@@ -900,6 +900,20 @@ def test_campaign_blocked_on_a_dfs_channel_once_the_ap_is_silent_for_60s():
     ap.channel = 36
     assert fm.campaign_blocked(DeauthCampaign, ap) is None
 
+
+def test_campaign_blocked_when_tx_card_cannot_inject():
+    """An RX-only TX card (e.g. Intel iwlwifi) blocks every attack with a clear reason."""
+    ap = _rsn_ap()
+    rx_only = types.SimpleNamespace(can_inject=False)
+    assert fm.campaign_blocked(DeauthCampaign, ap, rx_only) == "Card can't inject (RX-only)"
+    assert fm.campaign_blocked(PmkidHarvestAttack, ap, rx_only) == "Card can't inject (RX-only)"
+
+
+def test_campaign_blocked_allows_an_injecting_card():
+    ap = _rsn_ap()
+    injector = types.SimpleNamespace(can_inject=True)
+    assert fm.campaign_blocked(DeauthCampaign, ap, injector) is None
+
 def _stored_psk(value: str, saved_at: int) -> Key:
     capture = PersistedCapture(type=CaptureType.WPA_PSK, timestamp=saved_at, path=f"/tmp/{saved_at}",
                                bssid="aa:bb:cc:dd:ee:ff", value=value, ssid="x")

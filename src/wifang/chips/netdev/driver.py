@@ -10,7 +10,7 @@ import subprocess
 from pathlib import Path
 from typing import Callable, ClassVar, List, Optional
 
-from wifang.chips.driver import Driver, FakeMacSupport, ProgressCallback
+from wifang.chips.driver import Driver, FakeMacSupport, InjectSupport, ProgressCallback
 from wifang.chips.rx_reader import RxReaderThread
 from wifang.dot11.packet import Packet
 from wifang.dot11.parser import WlanFrameParser
@@ -87,6 +87,9 @@ class LinuxNetdevDriver(Driver):
         super().__init__()
         self.iface = iface
         self.id_entry = id_entry
+        # mac80211 accepts an injected frame and returns success even when the bound driver's
+        # firmware silently drops it (iwlwifi/Intel). Decide by vendor so MediaTek PCIe still injects.
+        self.INJECT = InjectSupport.NONE if id_entry.vid == 0x8086 else InjectSupport.SUPPORTED
         self.mac_address = self._read_mac()
         self._sock: Optional[socket.socket] = None
         self._reader: Optional[RxReaderThread] = None

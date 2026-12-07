@@ -2,6 +2,7 @@ import struct
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from wifang.chips.driver import InjectSupport
 from wifang.chips.netdev.driver import LinuxNetdevDriver, parse_radiotap
 from wifang.models.device_id import DeviceID
 
@@ -164,3 +165,25 @@ async def test_driver_close_restores_networkmanager(mock_id):
         await driver.close()
     restore_cmd = run.call_args[0][0]
     assert "nmcli dev set wlp62s0 managed yes" in restore_cmd
+
+
+def test_mediatek_netdev_driver_can_inject(mock_id):
+    """MediaTek PCIe rides mac80211, which injects faithfully."""
+    driver = LinuxNetdevDriver.from_netdev("wlp62s0", mock_id)
+    assert driver.INJECT is InjectSupport.SUPPORTED
+
+
+def test_intel_netdev_driver_is_rx_only():
+    """iwlwifi accepts an injected frame and silently drops it, so Intel PCIe is RX-only."""
+    intel_id = DeviceID(
+        vid=0x8086,
+        pid=0x2723,
+        chipset="AX200",
+        vendor="Intel",
+        product_name="Wi-Fi 6 AX200",
+        bus="pci",
+        address="0000:00:14.3",
+        extras={"iface": "wlp0s20f3", "bus_type": "pci"},
+    )
+    driver = LinuxNetdevDriver.from_netdev("wlp0s20f3", intel_id)
+    assert driver.INJECT is InjectSupport.NONE

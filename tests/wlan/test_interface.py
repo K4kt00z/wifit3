@@ -5,6 +5,7 @@ import asyncio
 
 import usb.core
 
+from wifang.chips.driver import InjectSupport
 from wifang.wlan.interface import WlanInterface
 
 
@@ -155,3 +156,26 @@ async def test_broadcast_deauth_only_group_frame_nav_zero(mocker):
         assert f[4:10] == b"\xff\xff\xff\xff\xff\xff"      # addr1 = broadcast
         assert f[10:16] == bytes.fromhex("aabbccddeeff")   # addr2 = AP (spoofed source)
         assert f[2:4] == b"\x00\x00"                       # group dest → NAV 0
+
+
+async def test_rx_only_card_refuses_injection_without_touching_driver(mocker):
+    """An RX-only radio (INJECT=NONE, e.g. Intel iwlwifi) must report can_inject False and have
+    both send paths short-circuit, never reaching the driver (which would silently drop the frame)."""
+    driver = mocker.MagicMock()
+    driver.INJECT = InjectSupport.NONE
+    driver.inject_frame = mocker.AsyncMock(return_value=True)
+    driver.inject_frame_slow_retry = mocker.AsyncMock(return_value=True)
+    iface = WlanInterface(driver_instance=driver, name="wlan0", description="t")
+
+    assert iface.can_inject is False
+    assert await iface.send_no_wait(b"\xc0\x00" + b"\x00" * 22) is False
+    assert await iface.send_until_ack(b"\xc0\x00" + b"\x00" * 22) is False
+    driver.inject_frame.assert_not_called()
+    driver.inject_frame_slow_retry.assert_not_called()
+
+
+async def test_injecting_card_reports_can_inject_true(mocker):
+    driver = mocker.MagicMock()
+    driver.INJECT = InjectSupport.SUPPORTED
+    iface = WlanInterface(driver_instance=driver, name="wlan0", description="t")
+    assert iface.can_inject is True

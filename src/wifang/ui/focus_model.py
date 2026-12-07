@@ -43,10 +43,13 @@ BUTTON_CAMPAIGNS = [WepCampaign, DeauthCampaign, PmkidHarvestAttack, WpsCampaign
 CAMPAIGN_BY_KEY = {cls.key: cls for cls in BUTTON_CAMPAIGNS}
 
 
-def campaign_blocked(cls, ap) -> Optional[str]:
+def campaign_blocked(cls, ap, iface=None) -> Optional[str]:
     """Why cls's attack button is disabled right now, or None if it can start:
     the AP is silenced, a DFS AP has gone quiet, another campaign owns the radio, or the
-    campaign's own ineligible_reason (hidden SSID, WPS locked, unconfirmed encryption, …)."""
+    campaign's own ineligible_reason (hidden SSID, WPS locked, unconfirmed encryption, …).
+    ``iface`` is the TX card for this target; when it can't inject, every attack is blocked."""
+    if iface is not None and not iface.can_inject:
+        return "Card can't inject (RX-only)"
     if Config.is_silenced(ap.bssid):
         return "AP silenced"
     if is_dfs_channel(ap.channel) and time.time() - ap.last_seen > 60:

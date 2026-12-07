@@ -4,6 +4,7 @@ _IDS = (
     (0x14C3, 0x7922, "MT7922", "MediaTek", "MT7922 802.11ax PCIe Wireless Network Adapter"),
     (0x14C3, 0x0608, "MT7921K", "MediaTek", "MT7921K 802.11ax PCIe Wireless Network Adapter"),
     (0x14C3, 0x7961, "MT7921E", "MediaTek", "MT7921e 802.11ax PCIe Wireless Network Adapter"),
+    (0x8086, 0x2723, "AX200", "Intel", "Wi-Fi 6 AX200 160MHz (RX-only: iwlwifi drops injection)"),
 )
 
 SUPPORTED_IDS = [
